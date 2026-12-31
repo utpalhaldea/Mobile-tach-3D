@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MOBILE TECH 3D</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>MOBILE TECH 3D</h1>
+    <p>Explore Mobile Technology in 3D</p>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h2>3D MOBILE LAB</h2>
+      <p>Explore mobile components and their functions.</p>
+
+      <input id="search" placeholder="Search mobile model...">
+
+      <select id="brand">
+        <option>Apple</option>
+        <option>Samsung</option>
+        <option>Vivo</option>
+        <option>OPPO</option>
+        <option>Realme</option>
+        <option>Xiaomi</option>
+        <option>OnePlus</option>
+        <option>Motorola</option>
+        <option>Google Pixel</option>
+        <option>Nothing</option>
+        <option>iQOO</option>
+      </select>
+
+      <select id="model"></select>
+    </section>
+
+    <section class="explorer">
+      <h2>3D Component Explorer</h2>
+
+      <div class="phone" id="phone">
+        <div class="battery"></div>
+        <div class="board"></div>
+        <div class="camera"></div>
+      </div>
+
+      <button id="explode">Exploded View</button>
+      <button id="assemble">Assembled View</button>
+      <button id="rotate">Rotate</button>
+    </section>
+
+    <section class="parts">
+      <h2>Mobile Parts Directory</h2>
+      <div id="partsList"></div>
+
+      <div class="details">
+        <h3 id="partName">Select a Part</h3>
+        <p id="partInfo">Part information will appear here.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    MOBILE TECH 3D | Educational Prototype
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

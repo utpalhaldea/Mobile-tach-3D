@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#07111f">
   <title>MOBILE TECH 3D</title>
+
   <link rel="stylesheet" href="style.css">
 
   <script type="importmap">
@@ -17,18 +16,15 @@
   }
   </script>
 </head>
+
 <body>
   <header>
-    <h1>MOBILE TECH 3D</h1>
-    <p>Explore Mobile Technology in 3D</p>
+    <h1>MOBILE TECH <span>3D</span></h1>
+    <p>Interactive Smartphone Component Explorer</p>
   </header>
 
   <main>
-    <section class="hero">
-      <h2>3D MOBILE LAB</h2>
-      <p>Explore mobile components and their functions.</p>
-      <input id="search" placeholder="Search mobile model...">
-
+    <section class="toolbar">
       <select id="brand">
         <option>Apple</option>
         <option>Samsung</option>
@@ -44,16 +40,16 @@
       </select>
 
       <select id="model">
-        <option value="iPhone 14">iPhone 14</option>
+        <option>iPhone 17 Pro</option>
+        <option>iPhone 16 Pro</option>
+        <option>iPhone 15 Pro</option>
+        <option>iPhone 14</option>
       </select>
     </section>
 
-    <section class="explorer">
-      <h2>Interactive 3D Component Explorer</h2>
-      <p class="hint">Drag to rotate · Pinch or scroll to zoom</p>
-
+    <section class="viewer-section">
       <div id="viewer">
-        <div id="loading">Loading 3D model...</div>
+        <div id="loading">Loading 3D Model...</div>
       </div>
 
       <div class="controls">
@@ -62,20 +58,28 @@
         <button id="rotate">Auto Rotate: OFF</button>
         <button id="reset">Reset View</button>
       </div>
-      <p class="note">Educational illustrative 3D model — not factory CAD.</p>
     </section>
 
-    <section class="parts">
-      <h2>Mobile Parts Directory</h2>
-      <div id="partsList"></div>
-      <div class="details">
-        <h3 id="partName">Select a Part</h3>
-        <p id="partInfo">Part information will appear here.</p>
+    <section class="parts-section">
+      <h2>Phone Components</h2>
+      <div id="parts">
+        <button data-part="screen">Display</button>
+        <button data-part="battery">Battery</button>
+        <button data-part="board">Motherboard</button>
+        <button data-part="camera">Camera</button>
+        <button data-part="speaker">Speaker</button>
+        <button data-part="frame">Frame</button>
+      </div>
+      <div id="details">
+        Select a component to explore it.
       </div>
     </section>
   </main>
 
-  <footer>MOBILE TECH 3D | Educational Prototype</footer>
+  <footer>
+    MOBILE TECH 3D | Educational Prototype
+  </footer>
+
   <script type="module" src="script.js"></script>
 </body>
 </html>

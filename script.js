@@ -1,377 +1,455 @@
+
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-// SCENE
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b101b);
-
-const camera = new THREE.PerspectiveCamera(
-  40,
-  1,
-  0.1,
-  100
-);
-
-camera.position.set(5, 4, 7);
-
-// RENDERER
 const viewer = document.getElementById("viewer");
 
-const renderer = new THREE.WebGLRenderer({
-  antialias: true,
-  alpha: false
-});
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#080e19");
 
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+camera.position.set(5, 4, 7);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-
+renderer.shadowMap.enabled = true;
 viewer.appendChild(renderer.domElement);
 
-// CAMERA CONTROLS
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.minDistance = 4;
-controls.maxDistance = 13;
-controls.target.set(0, 0, 0);
+controls.minDistance = 3;
+controls.maxDistance = 15;
 
-// LIGHTS
-scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x25334a, 2));
 
-const mainLight = new THREE.DirectionalLight(0xffffff, 3);
-mainLight.position.set(4, 7, 5);
-scene.add(mainLight);
+const light = new THREE.DirectionalLight(0xffffff, 3);
+light.position.set(5, 8, 6);
+scene.add(light);
 
-const blueLight = new THREE.PointLight(0x00aaff, 35, 15);
+const blueLight = new THREE.PointLight(0x008cff, 30);
 blueLight.position.set(-4, 2, -3);
 scene.add(blueLight);
 
-const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(200, 200),
-  new THREE.MeshStandardMaterial({
-    color: 0x0c1421,
-    roughness: 0.9
-  })
-);
-
-floor.rotation.x = -Math.PI / 2;
-floor.position.y = -2.2;
-scene.add(floor);
-
-// MATERIALS
-const materials = {
-  frame: new THREE.MeshStandardMaterial({
-    color: 0x8995a6,
-    metalness: 0.85,
-    roughness: 0.25
-  }),
-
-  glass: new THREE.MeshPhysicalMaterial({
-    color: 0x15263c,
-    metalness: 0.3,
-    roughness: 0.12,
-    clearcoat: 1
-  }),
-
-  screen: new THREE.MeshStandardMaterial({
-    color: 0x07121e,
-    metalness: 0.25,
-    roughness: 0.15,
-    emissive: 0x071b32,
-    emissiveIntensity: 0.8
-  }),
-
-  battery: new THREE.MeshStandardMaterial({
-    color: 0x202d40,
-    metalness: 0.5,
-    roughness: 0.35
-  }),
-
-  board: new THREE.MeshStandardMaterial({
-    color: 0x08784d,
-    metalness: 0.25,
-    roughness: 0.5
-  }),
-
-  camera: new THREE.MeshStandardMaterial({
-    color: 0x151a24,
-    metalness: 0.7,
-    roughness: 0.2
-  }),
-
-  lens: new THREE.MeshStandardMaterial({
-    color: 0x071c4b,
-    metalness: 0.5,
-    roughness: 0.1
-  }),
-
-  speaker: new THREE.MeshStandardMaterial({
-    color: 0x343e4c,
-    metalness: 0.6,
-    roughness: 0.5
-  })
-};
-
-// PHONE GROUP
 const phone = new THREE.Group();
 scene.add(phone);
 
-const parts = {};
+const parts = [];
+const selectable = [];
 
-function createPart(name, geometry, material, position) {
-  const mesh = new THREE.Mesh(geometry, material);
+function material(color, metalness = 0.2, roughness = 0.45) {
+  return new THREE.MeshStandardMaterial({
+    color, metalness, roughness
+  });
+}
+
+const frameMat = material("#8996a8", 0.85, 0.25);
+const boardMat = material("#075b3e", 0.3, 0.5);
+const chipMat = material("#111824", 0.6, 0.25);
+const silver = material("#b7c4d1", 0.8, 0.3);
+const gold = material("#d7a83e", 0.7, 0.3);
+const batteryMat = material("#303b4c", 0.55, 0.35);
+
+function addPart(name, type, geometry, mat, position, size) {
+  const mesh = new THREE.Mesh(geometry, mat);
   mesh.position.set(...position);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
 
   phone.add(mesh);
 
-  parts[name] = {
+  const item = {
+    name,
+    type,
     mesh,
-    original: mesh.position.clone()
+    original: mesh.position.clone(),
+    size
   };
 
+  parts.push(item);
+  selectable.push(mesh);
   return mesh;
 }
 
-function roundedBox(w, h, d, radius = 0.08) {
-  return new RoundedBoxGeometry(w, h, d, 4, radius);
+function box(w, h, d, radius = 0.02) {
+  return new RoundedBoxGeometry(w, h, d, 2, radius);
 }
 
-// MAIN FRAME
-createPart(
-  "frame",
-  roundedBox(2.15, 4.35, 0.28, 0.14),
-  materials.frame,
+// PHONE FRAME
+addPart(
+  "Aluminium Frame",
+  "Structural Body",
+  box(2.15, 4.35, 0.28, 0.14),
+  frameMat,
   [0, 0, 0]
 );
 
-// BACK GLASS
-createPart(
-  "back",
-  roundedBox(2.08, 4.27, 0.08, 0.12),
-  materials.glass,
-  [0, 0, -0.17]
-);
-
 // DISPLAY
-createPart(
-  "screen",
-  roundedBox(1.98, 4.12, 0.035, 0.11),
-  materials.screen,
+addPart(
+  "OLED Display",
+  "Display Assembly",
+  box(1.98, 4.12, 0.045, 0.1),
+  material("#07182d", 0.4, 0.12),
   [0, 0, 0.17]
 );
 
 // BATTERY
-createPart(
-  "battery",
-  roundedBox(1.05, 1.95, 0.13, 0.07),
-  materials.battery,
-  [0, -0.35, 0.02]
+addPart(
+  "Lithium Battery",
+  "Power Supply",
+  box(1.05, 1.95, 0.14, 0.07),
+  batteryMat,
+  [0, -0.45, 0.01]
 );
 
 // MOTHERBOARD
-createPart(
-  "board",
-  roundedBox(1.45, 0.85, 0.12, 0.05),
-  materials.board,
-  [0.12, 1.35, 0.02]
+const board = addPart(
+  "Main Logic Board",
+  "PCB Assembly",
+  box(1.55, 2.15, 0.12, 0.05),
+  boardMat,
+  [0.08, 0.9, -0.22]
 );
+
+// COMPONENT GROUP
+const electronics = new THREE.Group();
+electronics.position.copy(board.position);
+phone.add(electronics);
+
+function component(name, type, x, y, w, h, depth, color = "#121b29") {
+  const mesh = new THREE.Mesh(
+    box(w, h, depth, 0.012),
+    material(color, 0.5, 0.32)
+  );
+
+  mesh.position.set(x, y, 0.095);
+  mesh.castShadow = true;
+  electronics.add(mesh);
+
+  const item = {
+    name,
+    type,
+    mesh,
+    original: mesh.position.clone(),
+    parent: electronics
+  };
+
+  parts.push(item);
+  selectable.push(mesh);
+  return mesh;
+}
+
+// LARGE IC PACKAGES
+component("CPU / Application Processor", "Processor IC", -0.1, 0.62, 0.55, 0.55, 0.12, "#10141d");
+component("RAM Memory IC", "LPDDR RAM", 0.48, 0.62, 0.36, 0.48, 0.1);
+component("NAND Storage IC", "Flash Memory", -0.52, 0.12, 0.42, 0.5, 0.1);
+component("Power Management IC", "PMIC", 0.45, 0.08, 0.38, 0.35, 0.1);
+component("Charging Controller IC", "Charging IC", -0.5, -0.48, 0.34, 0.3, 0.1);
+component("Audio Codec IC", "Audio IC", 0.4, -0.48, 0.34, 0.3, 0.1);
+component("RF Network IC", "Radio Frequency IC", 0, -0.9, 0.45, 0.25, 0.1);
+
+// IC PIN DETAIL
+function addPins(parent, x, y, w, h) {
+  const pinMat = gold;
+
+  for (let i = 0; i < 8; i++) {
+    const px = x - w / 2 + (i + 0.5) * w / 8;
+
+    for (const side of [-1, 1]) {
+      const pin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.025, 0.045, 0.025),
+        pinMat
+      );
+
+      pin.position.set(px, y + side * (h / 2 + 0.025), 0.08);
+      parent.add(pin);
+    }
+  }
+
+  for (let i = 0; i < 6; i++) {
+    const py = y - h / 2 + (i + 0.5) * h / 6;
+
+    for (const side of [-1, 1]) {
+      const pin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.045, 0.025, 0.025),
+        pinMat
+      );
+
+      pin.position.set(
+        x + side * (w / 2 + 0.025),
+        py,
+        0.08
+      );
+
+      parent.add(pin);
+    }
+  }
+}
+
+addPins(electronics, -0.1, 0.62, 0.55, 0.55);
+addPins(electronics, 0.48, 0.62, 0.36, 0.48);
+
+// MICRO COMPONENTS
+const passiveMaterials = [
+  material("#222b39"),
+  material("#c4c9ce", 0.8),
+  material("#a58c64", 0.6)
+];
+
+function addPassive(name, type, x, y, color, w, h) {
+  const mesh = new THREE.Mesh(
+    new BoxGeometrySafe(w, h, 0.045),
+    color
+  );
+
+  mesh.position.set(x, y, 0.105);
+  electronics.add(mesh);
+
+  const item = {
+    name,
+    type,
+    mesh,
+    original: mesh.position.clone(),
+    parent: electronics
+  };
+
+  parts.push(item);
+  selectable.push(mesh);
+}
+
+function BoxGeometrySafe(w, h, d) {
+  return new THREE.BoxGeometry(w, h, d);
+}
+
+// RESISTORS
+for (let i = 0; i < 18; i++) {
+  addPassive(
+    `Resistor R${i + 1}`,
+    "Resistor",
+    -0.65 + (i % 6) * 0.23,
+    -0.05 - Math.floor(i / 6) * 0.2,
+    passiveMaterials[0],
+    0.12,
+    0.055
+  );
+}
+
+// CAPACITORS
+for (let i = 0; i < 20; i++) {
+  addPassive(
+    `Capacitor C${i + 1}`,
+    "Capacitor",
+    -0.68 + (i % 5) * 0.27,
+    0.95 - Math.floor(i / 5) * 0.25,
+    passiveMaterials[1],
+    0.075,
+    0.075
+  );
+}
+
+// INDUCTORS
+for (let i = 0; i < 5; i++) {
+  addPassive(
+    `Inductor L${i + 1}`,
+    "Inductor",
+    0.5 + (i % 2) * 0.2,
+    -0.7 + Math.floor(i / 2) * 0.2,
+    passiveMaterials[2],
+    0.13,
+    0.12
+  );
+}
 
 // CAMERA MODULE
 const cameraGroup = new THREE.Group();
-cameraGroup.position.set(-0.58, 1.55, -0.28);
+cameraGroup.position.set(-0.55, 1.75, -0.25);
 phone.add(cameraGroup);
 
-parts.camera = {
-  mesh: cameraGroup,
-  original: cameraGroup.position.clone()
-};
-
 const cameraBase = new THREE.Mesh(
-  roundedBox(0.85, 1.05, 0.14, 0.1),
-  materials.camera
+  box(0.9, 0.85, 0.15),
+  chipMat
 );
 cameraGroup.add(cameraBase);
 
-const lensPositions = [
-  [-0.23, 0.28],
-  [0.23, 0.28],
-  [-0.23, -0.25]
-];
-
-lensPositions.forEach(([x, y]) => {
+for (const [x, y] of [[-0.23, 0.2], [0.23, 0.2], [0, -0.2]]) {
   const lens = new THREE.Mesh(
     new THREE.CylinderGeometry(0.14, 0.14, 0.08, 32),
-    materials.lens
+    material("#123a72", 0.7, 0.12)
   );
 
   lens.rotation.x = Math.PI / 2;
-  lens.position.set(x, y, 0.11);
+  lens.position.set(x, y, 0.12);
   cameraGroup.add(lens);
+}
 
-  const shine = new THREE.Mesh(
-    new THREE.CircleGeometry(0.065, 24),
-    new THREE.MeshBasicMaterial({ color: 0x36aaff })
-  );
-
-  shine.position.set(x, y, 0.155);
-  cameraGroup.add(shine);
+parts.push({
+  name: "Triple Camera Assembly",
+  type: "Camera",
+  mesh: cameraGroup,
+  original: cameraGroup.position.clone()
 });
 
 // SPEAKER
-createPart(
-  "speaker",
-  new THREE.BoxGeometry(0.65, 0.12, 0.09),
-  materials.speaker,
-  [0, -1.93, 0.02]
+addPart(
+  "Bottom Speaker",
+  "Audio Output",
+  box(0.65, 0.14, 0.1),
+  silver,
+  [0, -2.0, 0]
 );
 
-// SMALL DETAILS
-const port = new THREE.Mesh(
-  new THREE.BoxGeometry(0.35, 0.07, 0.12),
-  materials.speaker
+// CHARGING PORT
+addPart(
+  "USB Charging Connector",
+  "Connector",
+  box(0.4, 0.12, 0.12),
+  silver,
+  [0, -2.18, 0]
 );
-port.position.set(0, -2.18, 0);
-phone.add(port);
 
 // EXPLODED VIEW
 let exploded = false;
 let autoRotate = false;
 
-const explodeButton = document.getElementById("explode");
-const assembleButton = document.getElementById("assemble");
-const rotateButton = document.getElementById("rotate");
-const resetButton = document.getElementById("reset");
+function setExploded(value) {
+  exploded = value;
 
-function moveParts(isExploded) {
-  exploded = isExploded;
+  parts.forEach((part, index) => {
+    let offset = new THREE.Vector3();
 
-  const offsets = {
-    frame: [0, 0, 0],
-    back: [0, 0, -1.1],
-    screen: [0, 0, 1.1],
-    battery: [0, -0.1, 0.85],
-    board: [0.1, 0.5, -0.85],
-    camera: [-0.5, 0.7, -1.2],
-    speaker: [0, -0.7, 0.8]
-  };
+    if (value) {
+      if (part.type === "Display Assembly") offset.set(0, 0, 1.2);
+      else if (part.type === "Power Supply") offset.set(0, -0.1, 0.9);
+      else if (part.type === "PCB Assembly") offset.set(0, 0.2, -0.8);
+      else if (part.type.includes("IC") || part.type.includes("Memory")) {
+        offset.set(0, 0.2, 0.45);
+      } else if (part.type === "Camera") offset.set(-0.4, 0.6, -1);
+      else if (part.type === "Resistor" || part.type === "Capacitor" || part.type === "Inductor") {
+        offset.set(0, 0, 0.4);
+      } else if (part.type === "Structural Body") {
+        offset.set(0, 0, -0.3);
+      } else {
+        offset.set(0, -0.4, 0.5);
+      }
+    }
 
-  Object.keys(parts).forEach(name => {
-    const part = parts[name];
-    const offset = isExploded ? offsets[name] : [0, 0, 0];
-
-    part.mesh.position.set(
-      part.original.x + offset[0],
-      part.original.y + offset[1],
-      part.original.z + offset[2]
-    );
+    part.mesh.position.copy(part.original).add(offset);
   });
 }
 
-explodeButton.addEventListener("click", () => moveParts(true));
-assembleButton.addEventListener("click", () => moveParts(false));
+document.getElementById("explode").onclick = () => setExploded(true);
+document.getElementById("assemble").onclick = () => setExploded(false);
 
-rotateButton.addEventListener("click", () => {
+document.getElementById("rotate").onclick = () => {
   autoRotate = !autoRotate;
-  rotateButton.textContent =
+  document.getElementById("rotate").textContent =
     `Auto Rotate: ${autoRotate ? "ON" : "OFF"}`;
-});
+};
 
-resetButton.addEventListener("click", () => {
-  moveParts(false);
+document.getElementById("reset").onclick = () => {
+  setExploded(false);
   phone.rotation.set(0, 0, 0);
   camera.position.set(5, 4, 7);
   controls.target.set(0, 0, 0);
   controls.update();
-});
-
-// COMPONENT DETAILS
-const descriptions = {
-  screen: "Display: Shows images, videos and touch input. This prototype uses a simplified display panel.",
-  battery: "Battery: Stores electrical energy to power the smartphone.",
-  board: "Motherboard: Connects the processor, memory and other electronic circuits.",
-  camera: "Camera: Contains camera lenses and the simplified camera module.",
-  speaker: "Speaker: Produces audio output from the smartphone.",
-  frame: "Frame: Main structural body that supports the phone components."
 };
 
-document.querySelectorAll("[data-part]").forEach(button => {
-  button.addEventListener("click", () => {
-    const name = button.dataset.part;
+// COMPONENT INSPECTOR
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
 
-    document.getElementById("details").textContent =
-      descriptions[name];
+renderer.domElement.addEventListener("pointerdown", event => {
+  const rect = renderer.domElement.getBoundingClientRect();
 
-    Object.values(parts).forEach(part => {
-      part.mesh.scale.set(1, 1, 1);
-    });
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
-    parts[name].mesh.scale.set(1.08, 1.08, 1.08);
-  });
+  raycaster.setFromCamera(pointer, camera);
+
+  const hits = raycaster.intersectObjects(selectable, false);
+
+  if (hits.length) {
+    const selected = parts.find(p => p.mesh === hits[0].object);
+
+    if (selected) {
+      document.getElementById("details").innerHTML =
+        `<strong>${selected.name}</strong><br>
+        Component type: ${selected.type}<br>
+        Educational 3D component representation.`;
+    }
+  }
 });
 
-// BRAND AND MODEL SELECTORS
+// COMPONENT LIST
+document.querySelectorAll("[data-part]").forEach(button => {
+  button.onclick = () => {
+    const keyword = button.dataset.part.toLowerCase();
+
+    const match = parts.find(p =>
+      p.type.toLowerCase().includes(keyword) ||
+      p.name.toLowerCase().includes(keyword)
+    );
+
+    document.getElementById("details").textContent = match
+      ? `${match.name} — ${match.type}`
+      : "Component is part of the educational model.";
+  };
+});
+
+// BRAND SELECTOR
 const models = {
   Apple: ["iPhone 17 Pro", "iPhone 16 Pro", "iPhone 15 Pro", "iPhone 14"],
-  Samsung: ["Galaxy S26", "Galaxy S25", "Galaxy S24"],
-  Vivo: ["Vivo X200", "Vivo V50", "Vivo V40"],
-  OPPO: ["Find X8", "Reno 14", "Reno 13"],
+  Samsung: ["Galaxy S26", "Galaxy S25 Ultra", "Galaxy S24"],
+  Vivo: ["Vivo X200", "Vivo V50"],
+  OPPO: ["Find X8", "Reno 14"],
   Realme: ["GT 7", "Realme 14"],
-  Xiaomi: ["Xiaomi 15", "Xiaomi 14", "Redmi Note 14"],
-  OnePlus: ["OnePlus 15", "OnePlus 13"],
+  Xiaomi: ["Xiaomi 15", "Redmi Note 14"],
+  OnePlus: ["OnePlus 13", "OnePlus 15"],
   Motorola: ["Edge 60", "Moto G"],
   "Google Pixel": ["Pixel 10", "Pixel 9"],
   Nothing: ["Phone 3", "Phone 2"],
   iQOO: ["iQOO 13", "iQOO Neo 10"]
 };
 
-const brandSelect = document.getElementById("brand");
-const modelSelect = document.getElementById("model");
+const brand = document.getElementById("brand");
+const model = document.getElementById("model");
 
-brandSelect.addEventListener("change", () => {
-  const list = models[brandSelect.value];
+brand.addEventListener("change", () => {
+  model.innerHTML = "";
 
-  modelSelect.innerHTML = "";
-
-  list.forEach(name => {
+  (models[brand.value] || []).forEach(name => {
     const option = document.createElement("option");
-    option.textContent = name;
     option.value = name;
-    modelSelect.appendChild(option);
+    option.textContent = name;
+    model.appendChild(option);
   });
 });
 
-modelSelect.addEventListener("change", () => {
+model.addEventListener("change", () => {
   document.getElementById("details").textContent =
-    `${modelSelect.value} selected. The current 3D geometry is a generic educational smartphone model, not factory CAD for this device.`;
+    `${model.value}: generic educational component layout. Exact factory CAD is not yet loaded.`;
 });
 
-// RESPONSIVE RESIZE
+// RESIZE
 function resize() {
-  const width = viewer.clientWidth;
-  const height = viewer.clientHeight;
+  const w = viewer.clientWidth;
+  const h = viewer.clientHeight;
 
-  camera.aspect = width / height;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-
-  renderer.setSize(width, height);
+  renderer.setSize(w, h);
 }
 
-const resizeObserver = new ResizeObserver(resize);
-resizeObserver.observe(viewer);
+const observer = new ResizeObserver(resize);
+observer.observe(viewer);
 resize();
 
 // ANIMATION
 function animate() {
   requestAnimationFrame(animate);
 
-  if (autoRotate) {
-    phone.rotation.y += 0.005;
-  }
+  if (autoRotate) phone.rotation.y += 0.004;
 
   controls.update();
   renderer.render(scene, camera);
@@ -379,4 +457,5 @@ function animate() {
 
 animate();
 
-document.getElementById("loading").style.display = "none";
+const loading = document.getElementById("loading");
+if (loading) loading.style.display = "none";

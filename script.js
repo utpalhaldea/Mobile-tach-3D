@@ -1,325 +1,382 @@
-
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-const viewer = document.getElementById("viewer");
-
+// SCENE
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#081525");
+scene.background = new THREE.Color(0x0b101b);
 
 const camera = new THREE.PerspectiveCamera(
-  45,
-  viewer.clientWidth / viewer.clientHeight,
+  40,
+  1,
   0.1,
   100
 );
-camera.position.set(4, 2.5, 6);
+
+camera.position.set(5, 4, 7);
+
+// RENDERER
+const viewer = document.getElementById("viewer");
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
-  alpha: true
+  alpha: false
 });
+
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+
 viewer.appendChild(renderer.domElement);
 
+// CAMERA CONTROLS
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.minDistance = 3;
-controls.maxDistance = 12;
+controls.dampingFactor = 0.06;
+controls.minDistance = 4;
+controls.maxDistance = 13;
 controls.target.set(0, 0, 0);
 
-scene.add(new THREE.HemisphereLight(0xbde5ff, 0x172238, 2));
+// LIGHTS
+scene.add(new THREE.AmbientLight(0xffffff, 1.5));
 
-const light = new THREE.DirectionalLight(0xffffff, 3);
-light.position.set(4, 5, 6);
-scene.add(light);
+const mainLight = new THREE.DirectionalLight(0xffffff, 3);
+mainLight.position.set(4, 7, 5);
+scene.add(mainLight);
 
-const fill = new THREE.PointLight(0x269dff, 30, 12);
-fill.position.set(-4, 1, 3);
-scene.add(fill);
+const blueLight = new THREE.PointLight(0x00aaff, 35, 15);
+blueLight.position.set(-4, 2, -3);
+scene.add(blueLight);
 
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  new THREE.MeshStandardMaterial({
+    color: 0x0c1421,
+    roughness: 0.9
+  })
+);
+
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -2.2;
+scene.add(floor);
+
+// MATERIALS
+const materials = {
+  frame: new THREE.MeshStandardMaterial({
+    color: 0x8995a6,
+    metalness: 0.85,
+    roughness: 0.25
+  }),
+
+  glass: new THREE.MeshPhysicalMaterial({
+    color: 0x15263c,
+    metalness: 0.3,
+    roughness: 0.12,
+    clearcoat: 1
+  }),
+
+  screen: new THREE.MeshStandardMaterial({
+    color: 0x07121e,
+    metalness: 0.25,
+    roughness: 0.15,
+    emissive: 0x071b32,
+    emissiveIntensity: 0.8
+  }),
+
+  battery: new THREE.MeshStandardMaterial({
+    color: 0x202d40,
+    metalness: 0.5,
+    roughness: 0.35
+  }),
+
+  board: new THREE.MeshStandardMaterial({
+    color: 0x08784d,
+    metalness: 0.25,
+    roughness: 0.5
+  }),
+
+  camera: new THREE.MeshStandardMaterial({
+    color: 0x151a24,
+    metalness: 0.7,
+    roughness: 0.2
+  }),
+
+  lens: new THREE.MeshStandardMaterial({
+    color: 0x071c4b,
+    metalness: 0.5,
+    roughness: 0.1
+  }),
+
+  speaker: new THREE.MeshStandardMaterial({
+    color: 0x343e4c,
+    metalness: 0.6,
+    roughness: 0.5
+  })
+};
+
+// PHONE GROUP
 const phone = new THREE.Group();
 scene.add(phone);
 
-const parts = [];
+const parts = {};
 
-function material(color, metalness = 0.3, roughness = 0.35) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    metalness,
-    roughness
-  });
-}
-
-function addPart(name, info, geometry, mat, position, explodedOffset) {
-  const mesh = new THREE.Mesh(geometry, mat);
+function createPart(name, geometry, material, position) {
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(...position);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
   phone.add(mesh);
 
-  parts.push({
-    name,
-    info,
+  parts[name] = {
     mesh,
-    original: [...position],
-    exploded: [
-      position[0] + explodedOffset[0],
-      position[1] + explodedOffset[1],
-      position[2] + explodedOffset[2]
-    ]
-  });
+    original: mesh.position.clone()
+  };
 
   return mesh;
 }
 
-// Main aluminium frame
-addPart(
-  "Aluminium Frame",
-  "The structural frame supports and protects the internal phone components.",
-  new RoundedBoxGeometry(1.65, 3.25, 0.2, 5, 0.12),
-  material("#9aa9b8", 0.85, 0.22),
-  [0, 0, 0],
+function roundedBox(w, h, d, radius = 0.08) {
+  return new RoundedBoxGeometry(w, h, d, 4, radius);
+}
+
+// MAIN FRAME
+createPart(
+  "frame",
+  roundedBox(2.15, 4.35, 0.28, 0.14),
+  materials.frame,
   [0, 0, 0]
 );
 
-// Rear glass panel
-addPart(
-  "Rear Glass",
-  "The rear glass panel protects the back of the device.",
-  new RoundedBoxGeometry(1.55, 3.15, 0.045, 5, 0.1),
-  material("#253d58", 0.65, 0.18),
-  [0, 0, -0.125],
-  [0, 0, -0.65]
+// BACK GLASS
+createPart(
+  "back",
+  roundedBox(2.08, 4.27, 0.08, 0.12),
+  materials.glass,
+  [0, 0, -0.17]
 );
 
-// Front display
-addPart(
-  "Display",
-  "The OLED display presents images, video and the touch interface.",
-  new RoundedBoxGeometry(1.48, 3.02, 0.035, 5, 0.09),
-  material("#101c2b", 0.3, 0.12),
-  [0, 0, 0.125],
-  [0, 0, 0.65]
+// DISPLAY
+createPart(
+  "screen",
+  roundedBox(1.98, 4.12, 0.035, 0.11),
+  materials.screen,
+  [0, 0, 0.17]
 );
 
-// Battery
-addPart(
-  "Battery",
-  "The rechargeable lithium-ion battery supplies electrical energy to the phone.",
-  new RoundedBoxGeometry(0.78, 1.45, 0.12, 4, 0.06),
-  material("#b7c5d2", 0.45, 0.3),
-  [-0.05, -0.15, 0.22],
-  [-0.85, -0.15, 0.65]
+// BATTERY
+createPart(
+  "battery",
+  roundedBox(1.05, 1.95, 0.13, 0.07),
+  materials.battery,
+  [0, -0.35, 0.02]
 );
 
-// Motherboard
-addPart(
-  "Motherboard",
-  "The main circuit board connects the processor, memory and other electronic components.",
-  new RoundedBoxGeometry(0.62, 1.05, 0.1, 4, 0.04),
-  material("#176b50", 0.35, 0.4),
-  [0.42, 0.85, 0.22],
-  [0.95, 0.65, 0.6]
+// MOTHERBOARD
+createPart(
+  "board",
+  roundedBox(1.45, 0.85, 0.12, 0.05),
+  materials.board,
+  [0.12, 1.35, 0.02]
 );
 
-// Rear camera lenses
+// CAMERA MODULE
 const cameraGroup = new THREE.Group();
-cameraGroup.position.set(-0.48, 1.12, 0.2);
+cameraGroup.position.set(-0.58, 1.55, -0.28);
 phone.add(cameraGroup);
 
+parts.camera = {
+  mesh: cameraGroup,
+  original: cameraGroup.position.clone()
+};
+
 const cameraBase = new THREE.Mesh(
-  new THREE.BoxGeometry(0.62, 0.72, 0.12),
-  material("#273c51")
+  roundedBox(0.85, 1.05, 0.14, 0.1),
+  materials.camera
 );
 cameraGroup.add(cameraBase);
 
-for (const [x, y] of [[-0.15, 0.17], [0.15, -0.15]]) {
+const lensPositions = [
+  [-0.23, 0.28],
+  [0.23, 0.28],
+  [-0.23, -0.25]
+];
+
+lensPositions.forEach(([x, y]) => {
   const lens = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.115, 0.115, 0.08, 32),
-    material("#050b16", 0.8, 0.1)
+    new THREE.CylinderGeometry(0.14, 0.14, 0.08, 32),
+    materials.lens
   );
+
   lens.rotation.x = Math.PI / 2;
-  lens.position.set(x, y, 0.09);
+  lens.position.set(x, y, 0.11);
   cameraGroup.add(lens);
 
-  const glass = new THREE.Mesh(
-    new THREE.CircleGeometry(0.065, 32),
-    material("#246a9a", 0.7, 0.12)
+  const shine = new THREE.Mesh(
+    new THREE.CircleGeometry(0.065, 24),
+    new THREE.MeshBasicMaterial({ color: 0x36aaff })
   );
-  glass.position.set(x, y, 0.14);
-  cameraGroup.add(glass);
-}
 
-parts.push({
-  name: "Camera System",
-  info: "The rear camera system captures photos and videos using image sensors and optical lenses.",
-  mesh: cameraGroup,
-  original: [-0.48, 1.12, 0.2],
-  exploded: [-1.3, 1.75, 0.8]
+  shine.position.set(x, y, 0.155);
+  cameraGroup.add(shine);
 });
 
-// Speaker
-addPart(
-  "Speaker",
-  "The speaker converts electrical signals into sound.",
-  new THREE.BoxGeometry(0.55, 0.12, 0.1),
-  material("#596b7b"),
-  [0, -1.48, 0.2],
-  [0, -2.0, 0.6]
+// SPEAKER
+createPart(
+  "speaker",
+  new THREE.BoxGeometry(0.65, 0.12, 0.09),
+  materials.speaker,
+  [0, -1.93, 0.02]
 );
 
-// Charging port
-addPart(
-  "Charging Port",
-  "The charging port connects the phone to a compatible charging cable and accessories.",
-  new THREE.BoxGeometry(0.32, 0.1, 0.12),
-  material("#aebdca", 0.9, 0.2),
-  [0, -1.58, 0.12],
-  [0, -2.4, 0.6]
+// SMALL DETAILS
+const port = new THREE.Mesh(
+  new THREE.BoxGeometry(0.35, 0.07, 0.12),
+  materials.speaker
 );
+port.position.set(0, -2.18, 0);
+phone.add(port);
 
-// Display component controls
-const partsList = document.getElementById("partsList");
-const partName = document.getElementById("partName");
-const partInfo = document.getElementById("partInfo");
-
-let selectedPart = null;
-
-parts.forEach((part) => {
-  const button = document.createElement("button");
-  button.className = "part-button";
-  button.textContent = part.name;
-
-  button.addEventListener("click", () => {
-    selectedPart = part;
-
-    partName.textContent = part.name;
-    partInfo.textContent = part.info;
-
-    parts.forEach(p => {
-      if (p.mesh.material && p.mesh.material.emissive) {
-        p.mesh.material.emissive.set("#000000");
-      }
-    });
-
-    const target = part.mesh;
-    if (target.material && target.material.emissive) {
-      target.material.emissive.set("#174b80");
-    }
-  });
-
-  partsList.appendChild(button);
-});
-
-// Exploded view
+// EXPLODED VIEW
 let exploded = false;
-
-function setExploded(value) {
-  exploded = value;
-
-  parts.forEach(part => {
-    const target = exploded ? part.exploded : part.original;
-
-    part.mesh.position.set(...target);
-  });
-
-  document.getElementById("explode").classList.toggle("active", exploded);
-  document.getElementById("assemble").classList.toggle("active", !exploded);
-}
-
-document.getElementById("explode").onclick = () => setExploded(true);
-document.getElementById("assemble").onclick = () => setExploded(false);
-
-// Auto rotation
 let autoRotate = false;
 
-document.getElementById("rotate").onclick = (event) => {
-  autoRotate = !autoRotate;
-  controls.autoRotate = autoRotate;
-  event.target.textContent = `Auto Rotate: ${autoRotate ? "ON" : "OFF"}`;
-};
+const explodeButton = document.getElementById("explode");
+const assembleButton = document.getElementById("assemble");
+const rotateButton = document.getElementById("rotate");
+const resetButton = document.getElementById("reset");
 
-document.getElementById("reset").onclick = () => {
-  setExploded(false);
+function moveParts(isExploded) {
+  exploded = isExploded;
+
+  const offsets = {
+    frame: [0, 0, 0],
+    back: [0, 0, -1.1],
+    screen: [0, 0, 1.1],
+    battery: [0, -0.1, 0.85],
+    board: [0.1, 0.5, -0.85],
+    camera: [-0.5, 0.7, -1.2],
+    speaker: [0, -0.7, 0.8]
+  };
+
+  Object.keys(parts).forEach(name => {
+    const part = parts[name];
+    const offset = isExploded ? offsets[name] : [0, 0, 0];
+
+    part.mesh.position.set(
+      part.original.x + offset[0],
+      part.original.y + offset[1],
+      part.original.z + offset[2]
+    );
+  });
+}
+
+explodeButton.addEventListener("click", () => moveParts(true));
+assembleButton.addEventListener("click", () => moveParts(false));
+
+rotateButton.addEventListener("click", () => {
+  autoRotate = !autoRotate;
+  rotateButton.textContent =
+    `Auto Rotate: ${autoRotate ? "ON" : "OFF"}`;
+});
+
+resetButton.addEventListener("click", () => {
+  moveParts(false);
   phone.rotation.set(0, 0, 0);
-  camera.position.set(4, 2.5, 6);
+  camera.position.set(5, 4, 7);
   controls.target.set(0, 0, 0);
   controls.update();
+});
+
+// COMPONENT DETAILS
+const descriptions = {
+  screen: "Display: Shows images, videos and touch input. This prototype uses a simplified display panel.",
+  battery: "Battery: Stores electrical energy to power the smartphone.",
+  board: "Motherboard: Connects the processor, memory and other electronic circuits.",
+  camera: "Camera: Contains camera lenses and the simplified camera module.",
+  speaker: "Speaker: Produces audio output from the smartphone.",
+  frame: "Frame: Main structural body that supports the phone components."
 };
 
-// Model catalogue - sample entries
-const catalogue = {
-  Apple: ["iPhone 14", "iPhone 13", "iPhone 15"],
-  Samsung: ["Galaxy S24", "Galaxy S23", "Galaxy A55"],
-  Vivo: ["Vivo X100", "Vivo V30"],
-  OPPO: ["OPPO Reno 12", "OPPO Find X7"],
-  Realme: ["Realme GT 6", "Realme 12 Pro"],
-  Xiaomi: ["Xiaomi 14", "Redmi Note 13"],
-  OnePlus: ["OnePlus 12", "OnePlus 11"],
-  Motorola: ["Edge 50 Pro", "Moto G85"],
-  "Google Pixel": ["Pixel 9", "Pixel 8"],
-  Nothing: ["Nothing Phone 2", "Nothing Phone 2a"],
-  iQOO: ["iQOO 12", "iQOO Neo 9"]
+document.querySelectorAll("[data-part]").forEach(button => {
+  button.addEventListener("click", () => {
+    const name = button.dataset.part;
+
+    document.getElementById("details").textContent =
+      descriptions[name];
+
+    Object.values(parts).forEach(part => {
+      part.mesh.scale.set(1, 1, 1);
+    });
+
+    parts[name].mesh.scale.set(1.08, 1.08, 1.08);
+  });
+});
+
+// BRAND AND MODEL SELECTORS
+const models = {
+  Apple: ["iPhone 17 Pro", "iPhone 16 Pro", "iPhone 15 Pro", "iPhone 14"],
+  Samsung: ["Galaxy S26", "Galaxy S25", "Galaxy S24"],
+  Vivo: ["Vivo X200", "Vivo V50", "Vivo V40"],
+  OPPO: ["Find X8", "Reno 14", "Reno 13"],
+  Realme: ["GT 7", "Realme 14"],
+  Xiaomi: ["Xiaomi 15", "Xiaomi 14", "Redmi Note 14"],
+  OnePlus: ["OnePlus 15", "OnePlus 13"],
+  Motorola: ["Edge 60", "Moto G"],
+  "Google Pixel": ["Pixel 10", "Pixel 9"],
+  Nothing: ["Phone 3", "Phone 2"],
+  iQOO: ["iQOO 13", "iQOO Neo 10"]
 };
 
 const brandSelect = document.getElementById("brand");
 const modelSelect = document.getElementById("model");
-const search = document.getElementById("search");
 
-function updateModels() {
-  const models = catalogue[brandSelect.value] || [];
+brandSelect.addEventListener("change", () => {
+  const list = models[brandSelect.value];
 
   modelSelect.innerHTML = "";
 
-  models.forEach(name => {
+  list.forEach(name => {
     const option = document.createElement("option");
-    option.value = name;
     option.textContent = name;
+    option.value = name;
     modelSelect.appendChild(option);
   });
-}
-
-brandSelect.addEventListener("change", updateModels);
-
-search.addEventListener("input", () => {
-  const query = search.value.toLowerCase();
-
-  for (const option of modelSelect.options) {
-    option.hidden = !option.textContent.toLowerCase().includes(query);
-  }
 });
 
 modelSelect.addEventListener("change", () => {
-  partName.textContent = modelSelect.value;
-  partInfo.textContent =
-    "This is currently an illustrative iPhone 14-style 3D model. Other catalogue entries are sample selections and do not yet have their own verified 3D geometry.";
+  document.getElementById("details").textContent =
+    `${modelSelect.value} selected. The current 3D geometry is a generic educational smartphone model, not factory CAD for this device.`;
 });
 
-// Initial selection
-updateModels();
-
-// Responsive renderer
-const resizeObserver = new ResizeObserver(() => {
+// RESPONSIVE RESIZE
+function resize() {
   const width = viewer.clientWidth;
   const height = viewer.clientHeight;
 
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
+
   renderer.setSize(width, height);
-});
+}
 
+const resizeObserver = new ResizeObserver(resize);
 resizeObserver.observe(viewer);
+resize();
 
-document.getElementById("loading").style.display = "none";
-
-// Animation
+// ANIMATION
 function animate() {
   requestAnimationFrame(animate);
+
+  if (autoRotate) {
+    phone.rotation.y += 0.005;
+  }
 
   controls.update();
   renderer.render(scene, camera);
 }
 
 animate();
+
+document.getElementById("loading").style.display = "none";
